@@ -1,0 +1,754 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>ReliefLink — Mumbai Flood Relief</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0-beta3/css/all.min.css">
+    <style>
+        body {
+            font-family: 'Inter', sans-serif;
+            background-color: #f8f9fa;
+        }
+        .app-container {
+            display: flex;
+            flex-direction: column;
+            min-height: 100vh;
+        }
+        .main-content {
+            flex-grow: 1;
+            padding: 1rem;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+        }
+        .landing-page, .map-page, .request-page, .volunteer-page, .donate-page, .volunteer-form-page {
+            display: none;
+            width: 100%;
+            max-width: 1200px;
+        }
+        .active-page {
+            display: block;
+        }
+        .card {
+            background-color: white;
+            border-radius: 12px;
+            box-shadow: 0 4px 6px rgba(0, 0, 0, 0.1);
+            padding: 2rem;
+        }
+        .btn {
+            padding: 0.75rem 1.5rem;
+            border-radius: 9999px;
+            font-weight: 600;
+            transition: transform 0.2s ease, box-shadow 0.2s ease;
+        }
+        .btn:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 4px 10px rgba(0, 0, 0, 0.2);
+        }
+        .btn-primary {
+            background-color: #ef4444;
+            color: white;
+        }
+        .btn-secondary {
+            background-color: #3b82f6;
+            color: white;
+        }
+        .btn-tertiary {
+            background-color: #1f2937;
+            color: white;
+        }
+        .input-field {
+            width: 100%;
+            padding: 0.75rem;
+            border-radius: 8px;
+            border: 1px solid #d1d5db;
+            margin-top: 0.5rem;
+        }
+        #map {
+            width: 100%;
+            height: 500px;
+            border-radius: 12px;
+            box-shadow: 0 4px 6px rgba(0, 0, 0, 0.1);
+        }
+        .pin-medical { background-color: #ef4444; }
+        .pin-food { background-color: #22c55e; }
+        .pin-shelter { background-color: #3b82f6; }
+        .pin-water { background-color: #14b8a6; }
+        .pin-evacuation { background-color: #f97316; }
+
+        @media (min-width: 768px) {
+            .main-content {
+                padding: 2rem;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="app-container">
+        <!-- Top Navigation Bar -->
+        <header class="bg-white shadow-md p-4 flex justify-between items-center z-10 sticky top-0">
+            <div class="flex items-center space-x-2">
+                <img src="https://placehold.co/40x40/ef4444/ffffff?text=❤️" alt="ReliefLink Logo" class="w-10 h-10 rounded-full">
+                <div class="flex flex-col">
+                    <span class="text-xl font-bold text-gray-800">ReliefLink</span>
+                    <span class="text-xs text-gray-500">Connecting Needs with Help, Instantly.</span>
+                </div>
+            </div>
+            <nav class="hidden md:flex items-center space-x-6">
+                <button id="nav-home" class="text-gray-600 hover:text-gray-900 font-semibold">Home</button>
+                <button id="nav-map" class="text-gray-600 hover:text-gray-900 font-semibold">Situation Map</button>
+                <button id="nav-volunteer-hub" class="text-gray-600 hover:text-gray-900 font-semibold">Volunteer Hub</button>
+                <button id="nav-donate" class="text-gray-600 hover:text-gray-900 font-semibold">Donate Now</button>
+                <div class="relative">
+                    <select id="language-select" class="bg-gray-100 p-2 rounded-lg font-semibold cursor-pointer">
+                        <option value="en">English</option>
+                        <option value="hi">Hindi</option>
+                        <option value="mr">Marathi</option>
+                    </select>
+                </div>
+            </nav>
+            <div class="md:hidden">
+                <button id="menu-toggle" class="text-gray-600 focus:outline-none">
+                    <i class="fas fa-bars text-2xl"></i>
+                </button>
+            </div>
+        </header>
+
+        <!-- Main Content Area -->
+        <main class="main-content">
+            <!-- Landing Page -->
+            <section id="landing-page" class="landing-page active-page text-center">
+                <div class="my-10">
+                    <h1 class="text-4xl md:text-6xl font-extrabold text-gray-900 mb-4">ReliefLink Mumbai</h1>
+                    <p class="text-lg md:text-xl text-gray-600">Connecting Needs with Help, Instantly.</p>
+                    <p class="text-sm md:text-base text-gray-500 mt-2">Real-time flood disaster relief coordination for Mumbai</p>
+                </div>
+                <div class="flex flex-col sm:flex-row justify-center space-y-4 sm:space-y-0 sm:space-x-4 mb-12">
+                    <button id="landing-request" class="btn btn-primary">Request Help</button>
+                    <button id="landing-volunteer-form" class="btn btn-secondary">Offer Help</button>
+                    <button id="landing-map" class="btn btn-tertiary">View Live Map</button>
+                </div>
+                <div class="grid grid-cols-2 md:grid-cols-4 gap-6 text-center">
+                    <div class="card p-6">
+                        <span class="text-4xl font-bold text-red-500" id="active-requests">0</span>
+                        <p class="text-gray-600 mt-2">Active Requests</p>
+                    </div>
+                    <div class="card p-6">
+                        <span class="text-4xl font-bold text-blue-500" id="volunteers-active">0</span>
+                        <p class="text-gray-600 mt-2">Volunteers Active</p>
+                    </div>
+                    <div class="card p-6">
+                        <span class="text-4xl font-bold text-green-500" id="supplies-distributed">0</span>
+                        <p class="text-gray-600 mt-2">Supplies Distributed</p>
+                    </div>
+                    <div class="card p-6">
+                        <span class="text-4xl font-bold text-orange-500" id="people-helped">0</span>
+                        <p class="text-gray-600 mt-2">People Helped</p>
+                    </div>
+                </div>
+            </section>
+
+            <!-- Live Situation Map Page -->
+            <section id="map-page" class="map-page">
+                <h2 class="text-3xl md:text-4xl font-bold text-gray-900 mb-2">Live Situation Map - Mumbai</h2>
+                <p class="text-gray-600 mb-6">Real-time flood relief coordination</p>
+                <div class="bg-white p-6 rounded-xl shadow-md flex flex-col md:flex-row">
+                    <!-- Filters Section -->
+                    <div class="md:w-1/4 p-4 border-b md:border-b-0 md:border-r border-gray-200">
+                        <div class="flex items-center justify-between mb-4">
+                            <h3 class="font-bold text-lg">Filters</h3>
+                            <button id="show-all-filters" class="text-blue-500 text-sm font-semibold hover:text-blue-700">Show All</button>
+                        </div>
+                        <div id="filter-options">
+                            <div class="mb-4">
+                                <h4 class="font-semibold mb-2">Request Types</h4>
+                                <label class="block"><input type="checkbox" checked class="mr-2" data-type="Medical"> Medical</label>
+                                <label class="block"><input type="checkbox" checked class="mr-2" data-type="Food"> Food</label>
+                                <label class="block"><input type="checkbox" checked class="mr-2" data-type="Shelter"> Shelter</label>
+                                <label class="block"><input type="checkbox" checked class="mr-2" data-type="Water"> Water</label>
+                                <label class="block"><input type="checkbox" checked class="mr-2" data-type="Evacuation"> Evacuation</label>
+                            </div>
+                            <div>
+                                <h4 class="font-semibold mb-2">Other</h4>
+                                <label class="block"><input type="checkbox" checked class="mr-2" data-type="Relief Hub"> Relief Hubs</label>
+                                <label class="block"><input type="checkbox" checked class="mr-2" data-type="Volunteer"> Volunteers</label>
+                            </div>
+                        </div>
+                    </div>
+                    <!-- Map View -->
+                    <div class="md:w-3/4 p-4 flex flex-col items-center">
+                        <div class="w-full flex justify-between items-center mb-4">
+                            <p class="text-xs text-gray-500">Last updated: <span id="last-updated">0 minutes ago</span></p>
+                            <button class="px-4 py-2 bg-blue-500 text-white rounded-full hover:bg-blue-600 transition-colors duration-200" id="refresh-map">
+                                <i class="fas fa-sync-alt mr-2"></i>Refresh
+                            </button>
+                        </div>
+                        <div id="map" class="relative">
+                            <img src="https://placehold.co/800x500/e9ecef/adb5bd?text=Map+Placeholder" class="w-full h-auto rounded-xl" alt="Map Placeholder">
+                            <!-- Pins will be dynamically added here -->
+                        </div>
+                    </div>
+                </div>
+            </section>
+
+            <!-- Request Help Page -->
+            <section id="request-page" class="request-page w-full max-w-xl mx-auto">
+                <div class="card p-6">
+                    <h2 class="text-2xl font-bold mb-2">Request Emergency Help</h2>
+                    <p class="text-gray-500 mb-4">Fill out this form to request immediate assistance</p>
+                    <div class="bg-red-100 border border-red-400 text-red-700 px-4 py-3 rounded-lg relative mb-4">
+                        <span class="block sm:inline">In case of immediate life-threatening emergency, call 108</span>
+                    </div>
+                    <form id="request-form">
+                        <div class="mb-4">
+                            <label for="fullName" class="block text-sm font-medium text-gray-700">Full Name *</label>
+                            <input type="text" id="fullName" class="input-field" placeholder="Enter your full name" required>
+                        </div>
+                        <div class="mb-4">
+                            <label for="phoneNumber" class="block text-sm font-medium text-gray-700">Phone Number *</label>
+                            <input type="tel" id="phoneNumber" class="input-field" placeholder="+91 9876543210" required>
+                        </div>
+                        <div class="mb-4 relative">
+                            <label for="location" class="block text-sm font-medium text-gray-700">Location *</label>
+                            <input type="text" id="location" class="input-field" placeholder="Enter your address or coordinates" required>
+                            <button type="button" id="get-gps" class="absolute right-2 top-8 px-4 py-2 bg-blue-500 text-white rounded-lg hover:bg-blue-600">GPS</button>
+                        </div>
+                        <div class="mb-4">
+                            <label class="block text-sm font-medium text-gray-700">Type of Help Needed *</label>
+                            <div class="grid grid-cols-2 gap-4 mt-2">
+                                <button type="button" class="type-btn p-3 rounded-lg border border-gray-300 hover:bg-gray-100" data-type="Medical Emergency">Medical Emergency</button>
+                                <button type="button" class="type-btn p-3 rounded-lg border border-gray-300 hover:bg-gray-100" data-type="Food & Water">Food & Water</button>
+                                <button type="button" class="type-btn p-3 rounded-lg border border-gray-300 hover:bg-gray-100" data-type="Emergency Shelter">Emergency Shelter</button>
+                                <button type="button" class="type-btn p-3 rounded-lg border border-gray-300 hover:bg-gray-100" data-type="Clean Water">Clean Water</button>
+                                <button type="button" class="type-btn p-3 rounded-lg border border-gray-300 hover:bg-gray-100" data-type="Evacuation Assistance">Evacuation Assistance</button>
+                            </div>
+                        </div>
+                        <div class="mb-4">
+                            <label for="description" class="block text-sm font-medium text-gray-700">Description of Situation *</label>
+                            <textarea id="description" rows="4" class="input-field" placeholder="Provide details of your situation and number of people" required></textarea>
+                        </div>
+                        <div class="mb-4">
+                            <label for="photo" class="block text-sm font-medium text-gray-700">Upload Photo (Optional)</label>
+                            <input type="file" id="photo" accept="image/*" class="mt-1">
+                        </div>
+                        <button type="submit" class="w-full btn btn-primary mt-4">Submit Request</button>
+                    </form>
+                </div>
+            </section>
+
+            <!-- Volunteer Dashboard Page -->
+            <section id="volunteer-page" class="volunteer-page">
+                <div class="flex flex-col items-center">
+                    <h2 class="text-3xl md:text-4xl font-bold mb-2">Volunteer Dashboard</h2>
+                    <p class="text-gray-600 mb-6">Help coordination and task management</p>
+                </div>
+                <div class="grid grid-cols-2 md:grid-cols-4 gap-4 mb-8 text-center">
+                    <div class="card p-4">
+                        <span class="text-2xl font-bold text-blue-500" id="tasks-completed">0</span>
+                        <p class="text-gray-600 mt-1">Tasks Completed</p>
+                    </div>
+                    <div class="card p-4">
+                        <span class="text-2xl font-bold text-green-500" id="hours-contributed">0</span>
+                        <p class="text-gray-600 mt-1">Hours Contributed</p>
+                    </div>
+                    <div class="card p-4">
+                        <span class="text-2xl font-bold text-yellow-500" id="rating">0</span>
+                        <p class="text-gray-600 mt-1">Rating</p>
+                    </div>
+                    <div class="card p-4">
+                        <span class="text-2xl font-bold text-purple-500" id="coordinator-rank">0</span>
+                        <p class="text-gray-600 mt-1">Coordinator Rank</p>
+                    </div>
+                </div>
+                <div class="card p-4">
+                    <div class="flex justify-start border-b border-gray-200 mb-4">
+                        <button class="tab-btn px-4 py-2 font-semibold text-gray-600 border-b-2 border-transparent transition-colors duration-200 active-tab" data-tab="available-tasks">Available Tasks</button>
+                        <button class="tab-btn px-4 py-2 font-semibold text-gray-600 border-b-2 border-transparent transition-colors duration-200" data-tab="my-active-tasks">My Active Tasks</button>
+                        <button class="tab-btn px-4 py-2 font-semibold text-gray-600 border-b-2 border-transparent transition-colors duration-200" data-tab="completed-tasks">Completed Tasks</button>
+                    </div>
+                    <div id="available-tasks" class="tab-content active-tab-content grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+                        <!-- Task Cards will be inserted here -->
+                    </div>
+                    <div id="my-active-tasks" class="tab-content hidden grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+                        <!-- Active Task Cards will be inserted here -->
+                    </div>
+                    <div id="completed-tasks" class="tab-content hidden grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+                        <!-- Completed Task Cards will be inserted here -->
+                    </div>
+                </div>
+            </section>
+
+            <!-- Volunteer Registration Form (separate page for a clean flow) -->
+            <section id="volunteer-form-page" class="volunteer-form-page w-full max-w-xl mx-auto">
+                <div class="card p-6">
+                    <h2 class="text-2xl font-bold mb-2">Volunteer Registration</h2>
+                    <p class="text-gray-500 mb-4">Join our team to help with relief efforts</p>
+                    <form id="volunteer-form">
+                        <div class="mb-4">
+                            <label for="volunteer-name" class="block text-sm font-medium text-gray-700">Full Name *</label>
+                            <input type="text" id="volunteer-name" class="input-field" placeholder="Enter your full name" required>
+                        </div>
+                        <div class="mb-4">
+                            <label for="volunteer-phone" class="block text-sm font-medium text-gray-700">Phone Number *</label>
+                            <input type="tel" id="volunteer-phone" class="input-field" placeholder="+91 9876543210" required>
+                        </div>
+                        <div class="mb-4">
+                            <label for="volunteer-skills" class="block text-sm font-medium text-gray-700">Skills & Resources *</label>
+                            <textarea id="volunteer-skills" rows="3" class="input-field" placeholder="e.g., Doctor, boat owner, food provider, able-bodied" required></textarea>
+                        </div>
+                        <div class="mb-4 relative">
+                            <label for="volunteer-location" class="block text-sm font-medium text-gray-700">Current Location *</label>
+                            <input type="text" id="volunteer-location" class="input-field" placeholder="Enter your address or coordinates" required>
+                            <button type="button" id="get-volunteer-gps" class="absolute right-2 top-8 px-4 py-2 bg-blue-500 text-white rounded-lg hover:bg-blue-600">GPS</button>
+                        </div>
+                        <button type="submit" class="w-full btn btn-secondary mt-4">Register as a Volunteer</button>
+                    </form>
+                </div>
+            </section>
+
+            <!-- Donation Page -->
+            <section id="donate-page" class="donate-page w-full max-w-xl mx-auto">
+                <div class="card p-6">
+                    <div class="flex items-center space-x-4 mb-6">
+                        <img src="https://placehold.co/64x64/0f172a/fff?text=CVN" alt="NGO Logo" class="w-16 h-16 rounded-full">
+                        <div>
+                            <h2 class="text-xl font-bold">Citizen Volunteers Network</h2>
+                            <p class="text-sm text-gray-500">Grassroots community support network</p>
+                            <p class="text-xs text-yellow-500">
+                                <i class="fas fa-star"></i> 4.8
+                                <span class="text-gray-400 mx-2">|</span> ₹10.9L Total Raised
+                                <span class="text-gray-400 mx-2">|</span> 15 Active Projects
+                            </p>
+                        </div>
+                    </div>
+                    <form id="donation-form">
+                        <div class="mb-6">
+                            <label class="block text-sm font-medium text-gray-700 mb-2">Select Amount</label>
+                            <div class="grid grid-cols-3 gap-4">
+                                <button type="button" class="amount-btn p-4 rounded-lg border border-gray-300 hover:bg-gray-100" data-amount="100">₹100</button>
+                                <button type="button" class="amount-btn p-4 rounded-lg border border-gray-300 hover:bg-gray-100" data-amount="500">₹500</button>
+                                <button type="button" class="amount-btn p-4 rounded-lg border border-gray-300 hover:bg-gray-100" data-amount="1000">₹1000</button>
+                                <button type="button" class="amount-btn p-4 rounded-lg border border-gray-300 hover:bg-gray-100" data-amount="2000">₹2000</button>
+                                <button type="button" class="amount-btn p-4 rounded-lg border border-gray-300 hover:bg-gray-100" data-amount="5000">₹5000</button>
+                            </div>
+                            <input type="number" id="custom-amount" class="input-field mt-4" placeholder="₹ Custom Amount">
+                        </div>
+                        <div class="mb-6">
+                            <label class="block text-sm font-medium text-gray-700 mb-2">Payment Method</label>
+                            <div class="grid grid-cols-2 md:grid-cols-4 gap-4">
+                                <button type="button" class="payment-btn p-4 rounded-lg border border-gray-300 hover:bg-gray-100" data-method="UPI">
+                                    <i class="fas fa-wallet mr-2"></i> UPI
+                                </button>
+                                <button type="button" class="payment-btn p-4 rounded-lg border border-gray-300 hover:bg-gray-100" data-method="Credit/Debit Card">
+                                    <i class="fas fa-credit-card mr-2"></i> Card
+                                </button>
+                                <button type="button" class="payment-btn p-4 rounded-lg border border-gray-300 hover:bg-gray-100" data-method="PayTM">
+                                    <i class="fas fa-mobile-alt mr-2"></i> PayTM
+                                </button>
+                                <button type="button" class="payment-btn p-4 rounded-lg border border-gray-300 hover:bg-gray-100" data-method="Razorpay">
+                                    <i class="fas fa-rupee-sign mr-2"></i> Razorpay
+                                </button>
+                            </div>
+                        </div>
+                        <button type="submit" class="w-full btn bg-green-500 hover:bg-green-600 text-white mt-4">Donate Now</button>
+                    </form>
+                </div>
+            </section>
+        </main>
+    </div>
+
+    <!-- Firebase Scripts -->
+    <script type="module">
+        import { initializeApp } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-app.js";
+        import { getAuth, signInWithCustomToken, signInAnonymously, onAuthStateChanged } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-auth.js";
+        import { getFirestore, collection, addDoc, onSnapshot, query, where, doc, getDoc, updateDoc, getDocs, setDoc, deleteDoc } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js";
+        import { getStorage, ref, uploadBytes, getDownloadURL } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-storage.js";
+
+        // Global variables for Firebase and user
+        const appId = typeof __app_id !== 'undefined' ? __app_id : 'default-app-id';
+        const firebaseConfig = typeof __firebase_config !== 'undefined' ? JSON.parse(__firebase_config) : {};
+
+        // Initialize Firebase
+        const app = initializeApp(firebaseConfig);
+        const db = getFirestore(app);
+        const auth = getAuth(app);
+
+        let userId = null;
+        const unsubscribers = []; // Array to store unsubscribe functions
+
+        async function initApp() {
+            try {
+                if (typeof __initial_auth_token !== 'undefined') {
+                    await signInWithCustomToken(auth, __initial_auth_token);
+                } else {
+                    await signInAnonymously(auth);
+                }
+                
+                onAuthStateChanged(auth, (user) => {
+                    if (user) {
+                        userId = user.uid;
+                        console.log("Firebase initialized and user authenticated:", userId);
+                        setupRealtimeListeners();
+                        // Display user ID for debugging in a multi-user app
+                        // This helps other users find each other
+                        const userIdDiv = document.createElement('div');
+                        userIdDiv.textContent = `User ID: ${userId}`;
+                        userIdDiv.className = 'fixed bottom-4 left-4 p-2 bg-gray-800 text-white rounded-lg text-xs';
+                        document.body.appendChild(userIdDiv);
+                    } else {
+                        userId = null;
+                        console.log("User is signed out or anonymous.");
+                        unsubscribers.forEach(unsub => unsub()); // Cleanup listeners on sign out
+                    }
+                });
+
+            } catch (error) {
+                console.error("Error during Firebase authentication:", error);
+            }
+        }
+
+        function setupRealtimeListeners() {
+            // Live Situation Map Listener
+            const qRequests = collection(db, `artifacts/${appId}/public/data/requests`);
+            unsubscribers.push(onSnapshot(qRequests, (snapshot) => {
+                const requests = [];
+                snapshot.forEach(doc => requests.push({ id: doc.id, ...doc.data() }));
+                renderMapPins(requests, 'request');
+                updateDashboardStats(requests.length, 'active-requests');
+            }));
+
+            // Volunteer Listener
+            const qVolunteers = collection(db, `artifacts/${appId}/public/data/volunteers`);
+            unsubscribers.push(onSnapshot(qVolunteers, (snapshot) => {
+                const volunteers = [];
+                snapshot.forEach(doc => volunteers.push({ id: doc.id, ...doc.data() }));
+                renderMapPins(volunteers, 'volunteer');
+                updateDashboardStats(volunteers.length, 'volunteers-active');
+            }));
+
+            // Relief Hub Listener
+            const qReliefHubs = collection(db, `artifacts/${appId}/public/data/reliefHubs`);
+            unsubscribers.push(onSnapshot(qReliefHubs, (snapshot) => {
+                const hubs = [];
+                snapshot.forEach(doc => hubs.push({ id: doc.id, ...doc.data() }));
+                renderMapPins(hubs, 'reliefHub');
+            }));
+
+            // Volunteer Dashboard Listeners
+            // Listener for all unassigned tasks (Available Tasks)
+            const qAvailableTasks = query(collection(db, `artifacts/${appId}/public/data/requests`), where("assignedTo", "==", null));
+            unsubscribers.push(onSnapshot(qAvailableTasks, (snapshot) => {
+                const availableTasks = [];
+                snapshot.forEach(doc => availableTasks.push({ id: doc.id, ...doc.data() }));
+                renderVolunteerTasks('available-tasks', availableTasks);
+            }));
+
+            // Listener for tasks assigned to the current user (My Active Tasks and Completed Tasks)
+            const qMyTasks = query(collection(db, `artifacts/${appId}/public/data/requests`), where("assignedTo", "==", userId));
+            unsubscribers.push(onSnapshot(qMyTasks, (snapshot) => {
+                const myActiveTasks = [];
+                const completedTasks = [];
+                snapshot.forEach(doc => {
+                    const task = { id: doc.id, ...doc.data() };
+                    if (task.status === 'completed') {
+                        completedTasks.push(task);
+                    } else {
+                        myActiveTasks.push(task);
+                    }
+                });
+                renderVolunteerTasks('my-active-tasks', myActiveTasks);
+                renderVolunteerTasks('completed-tasks', completedTasks);
+                updateDashboardStats(completedTasks.length, 'tasks-completed');
+            }));
+        }
+
+        // Functions for rendering and logic
+        function showPage(pageId) {
+            document.querySelectorAll('section').forEach(page => page.classList.remove('active-page'));
+            document.getElementById(pageId + '-page').classList.add('active-page');
+        }
+
+        function getPinColor(type) {
+            const colors = {
+                'Medical Emergency': 'pin-medical',
+                'Food & Water': 'pin-food',
+                'Emergency Shelter': 'pin-shelter',
+                'Clean Water': 'pin-water',
+                'Evacuation Assistance': 'pin-evacuation',
+                'Relief Hub': 'pin-shelter', // Same color for shelters
+                'Volunteer': 'bg-blue-500' // Volunteers
+            };
+            return colors[type] || 'bg-gray-500';
+        }
+
+        function renderMapPins(data, dataType) {
+            const map = document.getElementById('map');
+            // Clear old pins of this type
+            document.querySelectorAll(`.pin-${dataType}`).forEach(pin => pin.remove());
+
+            data.forEach(item => {
+                const pin = document.createElement('div');
+                pin.classList.add('absolute', 'w-6', 'h-6', 'rounded-full', 'border-2', 'border-white', 'cursor-pointer', `pin-${dataType}`);
+                pin.classList.add(getPinColor(item.type || item.skills));
+                
+                // Placeholder for location
+                // In a real app, this would use latitude/longitude to calculate pixel position on the map image
+                const randomLeft = Math.floor(Math.random() * 80) + 10;
+                const randomTop = Math.floor(Math.random() * 80) + 10;
+                pin.style.left = `${randomLeft}%`;
+                pin.style.top = `${randomTop}%`;
+
+                pin.title = item.name + ' - ' + (item.type || item.skills);
+                map.appendChild(pin);
+            });
+        }
+
+        function updateDashboardStats(value, statId) {
+            const element = document.getElementById(statId);
+            if (element) {
+                element.textContent = value;
+            }
+        }
+
+        async function createRequest(event) {
+            event.preventDefault();
+            const form = event.target;
+            const data = {
+                name: form.fullName.value,
+                phone: form.phoneNumber.value,
+                location: form.location.value, // Placeholder for GPS coordinates
+                type: document.querySelector('.type-btn.active')?.dataset.type,
+                description: form.description.value,
+                timestamp: new Date(),
+                status: 'pending',
+                assignedTo: null,
+                priority: 'medium', // Default priority, can be updated by AI later
+            };
+
+            try {
+                const docRef = await addDoc(collection(db, `artifacts/${appId}/public/data/requests`), data);
+                console.log("Request submitted with ID:", docRef.id);
+                // In a real app, upload photo to storage here
+                form.reset();
+                showPage('map');
+                showMessage('Request submitted successfully!', 'success');
+            } catch (e) {
+                console.error("Error adding document: ", e);
+                showMessage('Failed to submit request. Please try again.', 'error');
+            }
+        }
+
+        async function createVolunteer(event) {
+            event.preventDefault();
+            const form = event.target;
+            const data = {
+                name: form.volunteerName.value,
+                phone: form.volunteerPhone.value,
+                skills: form.volunteerSkills.value,
+                location: form.volunteerLocation.value, // Placeholder for GPS coordinates
+                timestamp: new Date(),
+                rating: 0,
+                tasksCompleted: 0
+            };
+            
+            try {
+                const docRef = await addDoc(collection(db, `artifacts/${appId}/public/data/volunteers`), data);
+                console.log("Volunteer registered with ID:", docRef.id);
+                form.reset();
+                showPage('volunteer');
+                showMessage('You are now a registered volunteer! Check the dashboard.', 'success');
+            } catch (e) {
+                console.error("Error adding document: ", e);
+                showMessage('Failed to register. Please try again.', 'error');
+            }
+        }
+
+        function renderVolunteerTasks(containerId, tasks) {
+            const container = document.getElementById(containerId);
+            container.innerHTML = '';
+            // Sort by priority (high, medium, low)
+            const sortedTasks = tasks.sort((a, b) => {
+                const priorityOrder = { 'high': 1, 'medium': 2, 'low': 3 };
+                return priorityOrder[a.priority] - priorityOrder[b.priority];
+            });
+
+            sortedTasks.forEach(task => {
+                const card = document.createElement('div');
+                card.classList.add('card', 'p-4');
+                let buttonHtml = `<button class="w-full btn btn-primary mt-4" onclick="acceptTask('${task.id}')">Accept Task</button>`;
+                if (containerId === 'my-active-tasks') {
+                     buttonHtml = `<button class="w-full btn bg-green-500 hover:bg-green-600 text-white mt-4" onclick="completeTask('${task.id}')">Mark as Completed</button>`;
+                } else if (containerId === 'completed-tasks') {
+                    buttonHtml = '';
+                }
+                card.innerHTML = `
+                    <div class="flex items-center justify-between mb-2">
+                        <span class="text-xl font-bold">${task.type}</span>
+                        <span class="px-3 py-1 text-xs font-semibold rounded-full ${task.priority === 'high' ? 'bg-red-100 text-red-800' : task.priority === 'medium' ? 'bg-yellow-100 text-yellow-800' : 'bg-green-100 text-green-800'}">
+                            ${task.priority}
+                        </span>
+                    </div>
+                    <p class="text-sm text-gray-700 mb-2">${task.description}</p>
+                    <div class="flex items-center text-gray-500 text-sm mb-2">
+                        <i class="fas fa-map-marker-alt mr-2"></i> ${task.location}
+                    </div>
+                    <div class="flex items-center text-gray-500 text-sm">
+                        <i class="fas fa-clock mr-2"></i> ${new Date(task.timestamp.seconds * 1000).toLocaleString()}
+                    </div>
+                    ${buttonHtml}
+                `;
+                container.appendChild(card);
+            });
+        }
+
+        async function acceptTask(taskId) {
+            try {
+                const taskRef = doc(db, `artifacts/${appId}/public/data/requests`, taskId);
+                await updateDoc(taskRef, {
+                    assignedTo: userId,
+                    status: 'active'
+                });
+                showMessage('Task accepted successfully! Check "My Active Tasks" tab.', 'success');
+            } catch (error) {
+                console.error("Error accepting task:", error);
+                showMessage('Failed to accept task.', 'error');
+            }
+        }
+
+        async function completeTask(taskId) {
+            try {
+                const taskRef = doc(db, `artifacts/${appId}/public/data/requests`, taskId);
+                await updateDoc(taskRef, {
+                    status: 'completed',
+                    completedAt: new Date()
+                });
+                showMessage('Task marked as completed! Great job.', 'success');
+            } catch (error) {
+                console.error("Error completing task:", error);
+                showMessage('Failed to complete task.', 'error');
+            }
+        }
+
+        async function submitDonation(event) {
+            event.preventDefault();
+            const form = event.target;
+            const amount = document.querySelector('.amount-btn.active')?.dataset.amount || form['custom-amount'].value;
+            const method = document.querySelector('.payment-btn.active')?.dataset.method;
+
+            if (!amount || !method) {
+                showMessage('Please select an amount and a payment method.', 'error');
+                return;
+            }
+
+            // In a real application, you would integrate with a payment gateway here.
+            console.log(`Donation of ₹${amount} submitted via ${method}.`);
+            showMessage(`Thank you for your donation of ₹${amount}!`, 'success');
+        }
+
+        function showMessage(message, type) {
+            // A simple modal/message box implementation instead of alert()
+            const existingMessage = document.getElementById('app-message');
+            if (existingMessage) existingMessage.remove();
+
+            const msgDiv = document.createElement('div');
+            msgDiv.id = 'app-message';
+            msgDiv.className = `fixed top-5 left-1/2 -translate-x-1/2 px-6 py-3 rounded-xl shadow-lg z-50 text-white transition-all duration-300 transform ${type === 'success' ? 'bg-green-500' : 'bg-red-500'}`;
+            msgDiv.textContent = message;
+            document.body.appendChild(msgDiv);
+
+            setTimeout(() => msgDiv.remove(), 3000);
+        }
+
+        // Event listeners
+        document.addEventListener('DOMContentLoaded', () => {
+            initApp();
+            
+            // Handle form submissions
+            document.getElementById('request-form').addEventListener('submit', createRequest);
+            document.getElementById('volunteer-form').addEventListener('submit', createVolunteer);
+            document.getElementById('donation-form').addEventListener('submit', submitDonation);
+
+            // Handle page navigation from top bar
+            document.getElementById('nav-home').addEventListener('click', () => showPage('landing'));
+            document.getElementById('nav-map').addEventListener('click', () => showPage('map'));
+            document.getElementById('nav-volunteer-hub').addEventListener('click', () => showPage('volunteer'));
+            document.getElementById('nav-donate').addEventListener('click', () => showPage('donate'));
+            
+            // Handle landing page buttons
+            document.getElementById('landing-request').addEventListener('click', () => showPage('request'));
+            document.getElementById('landing-volunteer-form').addEventListener('click', () => showPage('volunteer-form'));
+            document.getElementById('landing-map').addEventListener('click', () => showPage('map'));
+
+
+            document.getElementById('menu-toggle').addEventListener('click', () => {
+                // In a real app, this would show/hide a mobile menu
+                showMessage('Mobile menu not implemented in this prototype.', 'info');
+            });
+            
+            // Handle request type selection
+            document.querySelectorAll('#request-form .type-btn').forEach(button => {
+                button.addEventListener('click', (e) => {
+                    document.querySelectorAll('#request-form .type-btn').forEach(btn => btn.classList.remove('active', 'bg-blue-100', 'border-blue-500'));
+                    e.target.classList.add('active', 'bg-blue-100', 'border-blue-500');
+                });
+            });
+
+            // Handle volunteer dashboard tabs
+            document.querySelectorAll('.tab-btn').forEach(button => {
+                button.addEventListener('click', (e) => {
+                    document.querySelectorAll('.tab-btn').forEach(btn => btn.classList.remove('active-tab', 'border-b-2', 'border-gray-900'));
+                    document.querySelectorAll('.tab-content').forEach(content => content.classList.add('hidden'));
+
+                    e.target.classList.add('active-tab', 'border-b-2', 'border-gray-900');
+                    const tabId = e.target.dataset.tab;
+                    document.getElementById(tabId).classList.remove('hidden');
+                });
+            });
+
+            // Handle donation amount buttons
+            document.querySelectorAll('.amount-btn').forEach(button => {
+                button.addEventListener('click', (e) => {
+                    document.querySelectorAll('.amount-btn').forEach(btn => btn.classList.remove('active', 'bg-gray-200'));
+                    e.target.classList.add('active', 'bg-gray-200');
+                    document.getElementById('custom-amount').value = '';
+                });
+            });
+            document.getElementById('custom-amount').addEventListener('input', () => {
+                document.querySelectorAll('.amount-btn').forEach(btn => btn.classList.remove('active', 'bg-gray-200'));
+            });
+
+            // Handle donation payment method buttons
+            document.querySelectorAll('.payment-btn').forEach(button => {
+                button.addEventListener('click', (e) => {
+                    document.querySelectorAll('.payment-btn').forEach(btn => btn.classList.remove('active', 'bg-gray-200'));
+                    e.target.classList.add('active', 'bg-gray-200');
+                });
+            });
+
+            // Handle GPS buttons
+            document.getElementById('get-gps').addEventListener('click', () => {
+                if (navigator.geolocation) {
+                    navigator.geolocation.getCurrentPosition(
+                        (position) => {
+                            const lat = position.coords.latitude.toFixed(4);
+                            const lon = position.coords.longitude.toFixed(4);
+                            document.getElementById('location').value = `${lat}, ${lon}`;
+                            showMessage('GPS location retrieved!', 'success');
+                        },
+                        (error) => {
+                            console.error("Geolocation error:", error);
+                            showMessage('Failed to get GPS location. Please enter manually.', 'error');
+                        }
+                    );
+                } else {
+                    showMessage('Geolocation is not supported by your browser.', 'error');
+                }
+            });
+
+        });
+
+    </script>
+</body>
+</html>
